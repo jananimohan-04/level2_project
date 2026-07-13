@@ -3,6 +3,8 @@ Pluggable LLM providers with streaming.
 
 Selection is driven by settings.LLM_PROVIDER:
     mock        deterministic, context-grounded synthesiser (no deps, no keys)
+    groq        Groq API (free tier, OpenAI-compatible; requires key + `openai`)
+    gemini      Google Gemini API (free tier; requires key + `google-generativeai`)
     openai      OpenAI Chat Completions (requires key + `openai`)
     anthropic   Anthropic Messages API (requires key + `anthropic`)
 
@@ -87,12 +89,64 @@ class MockLLM(BaseLLM):
         return m.group(1).strip() if m else ""
 
 
+class GeminiLLM(BaseLLM):
+    """
+    Google Gemini via the free Generative Language API. A single API key from
+    https://aistudio.google.com/app/apikey enables real, streamed AI responses
+    at no cost on the free tier.
+
+    Gemini has no dedicated "system" role, so the system prompt is prepended to
+    the user turn — the standard pattern for this API.
+    """
+
+    def __init__(self):
+        import google.generativeai as genai
+
+        genai.configure(api_key=settings.GEMINI_API_KEY)
+        self._model = genai.GenerativeModel(settings.GEMINI_MODEL)
+
+    def stream(self, system: str, user: str) -> Iterator[str]:
+        prompt = f"{system}\n\n{user}"
+        response = self._model.generate_content(prompt, stream=True)
+        for chunk in response:
+            if getattr(chunk, "text", None):
+                yield chunk.text
+
+
 class OpenAILLM(BaseLLM):
     def __init__(self):
         from openai import OpenAI
 
         self._client = OpenAI(api_key=settings.OPENAI_API_KEY)
         self._model = settings.OPENAI_MODEL
+
+    def stream(self, system: str, user: str) -> Iterator[str]:
+        stream = self._client.chat.completions.create(
+            model=self._model,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            stream=True,
+        )
+        for chunk in stream:
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield delta
+
+
+class GroqLLM(BaseLLM):
+    """
+    Groq via its OpenAI-compatible API. A single free key from
+    https://console.groq.com/keys enables real, streamed AI responses with a
+    generous free tier. Reuses the `openai` client pointed at Groq's base URL.
+    """
+
+    def __init__(self):
+        from openai import OpenAI
+
+        self._client = OpenAI(
+            api_key=settings.GROQ_API_KEY,
+            base_url="https://api.groq.com/openai/v1",
+        )
+        self._model = settings.GROQ_MODEL
 
     def stream(self, system: str, user: str) -> Iterator[str]:
         stream = self._client.chat.completions.create(
@@ -128,12 +182,16 @@ class AnthropicLLM(BaseLLM):
 def get_llm() -> BaseLLM:
     provider = settings.LLM_PROVIDER
     try:
+        if provider == "groq" and settings.GROQ_API_KEY:
+            return GroqLLM()
+        if provider == "gemini" and settings.GEMINI_API_KEY:
+            return GeminiLLM()
         if provider == "openai" and settings.OPENAI_API_KEY:
             return OpenAILLM()
         if provider == "anthropic" and settings.ANTHROPIC_API_KEY:
             return AnthropicLLM()
     except Exception as exc:
         logger.warning("LLM provider '%s' unavailable (%s); using mock.", provider, exc)
-    if provider not in {"mock", "openai", "anthropic"}:
+    if provider not in {"mock", "groq", "gemini", "openai", "anthropic"}:
         logger.warning("Unknown LLM_PROVIDER '%s'; using mock.", provider)
     return MockLLM()

@@ -3,7 +3,12 @@ import logging
 
 from django.conf import settings
 from django.shortcuts import redirect
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    permission_classes,
+)
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -41,19 +46,31 @@ def oauth_start(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@authentication_classes([SessionAuthentication])
+@permission_classes([])  # auth handled manually below — this is a browser redirect
 def oauth_callback(request):
+    """
+    Google redirects the *browser* here after consent, so we authenticate via the
+    Django session cookie (not a DRF token). If the session was lost, send the user
+    back to log in and preserve the callback URL so they land back here.
+    """
     from .oauth import exchange_code
+
+    # This is a top-level browser navigation from Google, not an API call.
+    # Authenticate off the session; if absent, bounce to login rather than 401.
+    if not request.user or not request.user.is_authenticated:
+        logger.warning("OAuth callback hit without an authenticated session.")
+        return redirect(f"{settings.LOGIN_URL}?next=/chat/")
 
     code = request.query_params.get("code")
     state = request.query_params.get("state") or request.session.get("gmail_oauth_state")
     if not code:
-        return Response({"error": "Missing authorization code."}, status=400)
+        return redirect("/chat/?gmail=error")
     try:
         exchange_code(code=code, state=state, user=request.user)
     except Exception as exc:
         logger.exception("OAuth callback failed")
-        return Response({"error": str(exc)}, status=400)
+        return redirect("/chat/?gmail=error")
     return redirect("/chat/?gmail=connected")
 
 

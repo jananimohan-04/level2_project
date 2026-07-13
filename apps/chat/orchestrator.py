@@ -30,7 +30,12 @@ logger = logging.getLogger("apps.chat")
 SYSTEM_PROMPT = (
     "You are M7 Assistant, an AI for a donor-management team. Answer clearly and "
     "concisely using ONLY the DATA and SOURCES provided. Cite donor UQIDs or email "
-    "senders when relevant. If nothing relevant is provided, say so honestly."
+    "senders when relevant. If nothing relevant is provided, say so honestly.\n"
+    "The FIRST line of the DATA block is an authoritative summary that already "
+    "answers the question (e.g. how many donors qualified and why) — lead your "
+    "answer with it and treat it as the ground truth. The per-row `status=` field "
+    "is a separate account-level flag and does NOT override that summary; never "
+    "contradict the summary's count based on individual row statuses."
 )
 
 
@@ -111,9 +116,13 @@ def _run_donor(intent: Intent) -> tuple[str, list[dict], dict]:
     result = func()
     data_lines = [result.summary]
     for row in result.rows[:25]:
+        # Note: the per-row `status` account-flag is intentionally omitted from the
+        # LLM context — it uses a different (30-day) rule than the analytics query
+        # and would otherwise make the model contradict the authoritative summary.
+        # It is still returned in `rows` below for the UI table.
         data_lines.append(
-            f"- {row.get('uqid')} {row.get('name')} | status={row.get('status')} "
-            f"| feedback={row.get('feedback')} | last={row.get('donation_date')}"
+            f"- {row.get('uqid')} {row.get('name')} "
+            f"| feedback={row.get('feedback')} | last donation={row.get('donation_date')}"
         )
     meta = {
         "intent": "donor",

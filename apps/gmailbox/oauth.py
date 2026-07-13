@@ -48,7 +48,14 @@ def authorization_url() -> tuple[str, str]:
 
 def exchange_code(code: str, state: str, user) -> None:
     """Exchange an authorization code for tokens and persist them."""
+    import os
+
     from .models import GoogleCredential
+
+    # Google may return MORE scopes than we requested (e.g. it appends openid/email
+    # when include_granted_scopes=true). oauthlib treats that as a "scope changed"
+    # error by default; relaxing this env flag lets the token exchange succeed.
+    os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
 
     flow = build_flow(state=state)
     flow.fetch_token(code=code)
