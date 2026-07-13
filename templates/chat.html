@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M7 AI Chat</title>
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand-logo small">M7</div>
+        <span>AI Chat</span>
+      </div>
+
+      <div class="status-row">
+        <span id="ws-status" class="pill pill-off">● connecting…</span>
+        <span id="gmail-status" class="pill">Gmail: —</span>
+      </div>
+
+      <div class="section-label">Quick actions — Donors</div>
+      <div class="quick">
+        <button data-q="Show me inactive donors">Inactive donors</button>
+        <button data-q="Show recent donors">Recent donors</button>
+        <button data-q="Show donors who paid last month but not this month">Paid last month, not this</button>
+        <button data-q="Show today's donations">Today's donations</button>
+        <button data-q="Show donors who gave poor feedback">Poor feedback</button>
+      </div>
+
+      <div class="section-label">Quick actions — Gmail</div>
+      <div class="quick">
+        <button data-q="Show today's emails">Today's emails</button>
+        <button data-q="Show the latest three emails">Latest 3 emails</button>
+        <button data-q="Show two escalation emails">Escalations</button>
+        <button data-q="Show unread emails">Unread emails</button>
+        <button data-q="Summarize today's emails">Summarize today</button>
+      </div>
+
+      <div class="sidebar-foot">
+        <button id="connect-gmail" class="btn-ghost">Connect Gmail</button>
+        <button id="logout-btn" class="btn-ghost">Log out</button>
+      </div>
+    </aside>
+
+    <!-- Main chat -->
+    <main class="chat">
+      <header class="chat-head">
+        <h2 id="chat-title">M7 Assistant</h2>
+        <span class="muted" id="user-label"></span>
+      </header>
+
+      <div id="messages" class="messages"></div>
+
+      <form id="composer" class="composer">
+        <input id="composer-input" placeholder="Ask about donors or your Gmail inbox…" autocomplete="off" />
+        <button type="submit" class="btn-primary">Send</button>
+      </form>
+    </main>
+  </div>
+  <script src="/static/js/chat.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M7 AI Chat · Login</title>
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body class="auth-body">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-logo">M7</div>
+      <h1>AI Chat Application</h1>
+      <p class="muted">Donor intelligence &amp; Gmail assistant</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="login">Sign in</button>
+      <button class="tab" data-tab="register">Create account</button>
+    </div>
+
+    <form id="auth-form">
+      <label>Username <input name="username" autocomplete="username" required /></label>
+      <label id="email-field" style="display:none">
+        Email <input name="email" type="email" autocomplete="email" />
+      </label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+      <button type="submit" id="submit-btn" class="btn-primary">Sign in</button>
+      <p id="auth-error" class="error"></p>
+    </form>
+
+    <p class="muted hint">Demo login: <b>demo</b> / <b>demo12345</b></p>
+  </div>
+  <script src="/static/js/auth.js"></script>
+</body>
+</html>
